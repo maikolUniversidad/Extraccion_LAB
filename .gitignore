@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Entorno virtual
+venv/
+env/
+.venv/
+
+# Variables de entorno (secretos)
+.env
+
+# Base de datos y datos extraídos (archivos grandes)
+data/extraccion_lab.db
+data/extraccion_lab.db-shm
+data/extraccion_lab.db-wal
+data/scheduler_jobs.db
+data/documentos/
+data/raw/
+data/logs/
+logs/
+
+# Mantener estructura de directorios vacíos
+!data/.gitkeep
+!data/logs/.gitkeep
+!data/documentos/.gitkeep
+
+# Caché de modelos ML
+.cache/
+huggingface/
+sentence_transformers/
+
+# IDE y herramientas
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Claude Code (sesiones locales)
+.claude/projects/
+.claude/*.jsonl

@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ExtraccionLab API",
+      "runtimeExecutable": "C:\\Users\\MAIKOL\\Documents\\Desarrollos\\Extraccion_Lab\\venv\\Scripts\\python.exe",
+      "runtimeArgs": ["-m", "uvicorn", "extraccion_lab.api.main:app", "--host", "0.0.0.0", "--port", "8000"],
+      "port": 8000,
+      "url": "http://localhost:8000"
+    }
+  ]
+}

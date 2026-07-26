@@ -1,0 +1,23 @@
+services:
+  extraccion_lab:
+    build: .
+    container_name: extraccion_lab
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    environment:
+      - PORT=8000
+      - DB_PATH=/app/data/extraccion_lab.db
+      - DEV=0
+    shm_size: "2gb"
+    cap_add:
+      - SYS_ADMIN
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s

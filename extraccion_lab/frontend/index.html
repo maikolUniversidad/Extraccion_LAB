@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ExtraccionLab — Sistema Forense de Datos Públicos</title>
+<style>
+  :root {
+    --bg: #0d1117; --surface: #161b22; --border: #30363d;
+    --primary: #238636; --primary-h: #2ea043; --accent: #1f6feb;
+    --danger: #da3633; --warn: #d29922; --text: #e6edf3;
+    --text-muted: #8b949e; --radius: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; }
+
+  /* NAV */
+  nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 24px;
+        display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 100; }
+  nav .logo { font-size: 18px; font-weight: 700; color: var(--primary-h); letter-spacing: -0.5px; }
+  nav .logo span { color: var(--accent); }
+  nav .nav-tabs { display: flex; gap: 4px; margin-left: auto; }
+  nav .tab { padding: 6px 14px; border-radius: var(--radius); cursor: pointer; color: var(--text-muted);
+             transition: all .15s; border: none; background: none; font-size: 13px; }
+  nav .tab.active, nav .tab:hover { background: var(--border); color: var(--text); }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); display: inline-block; margin-right: 6px; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1}50%{opacity:.4} }
+
+  /* LAYOUT */
+  .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* STAT CARDS */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .stat-card .val { font-size: 28px; font-weight: 700; color: var(--primary-h); }
+  .stat-card .lbl { color: var(--text-muted); font-size: 12px; margin-top: 4px; }
+
+  /* PANEL */
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+  .panel-title { font-size: 15px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+
+  /* FORMS */
+  .form-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; align-items: flex-end; }
+  input, select, textarea { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
+        color: var(--text); padding: 8px 12px; font-size: 13px; outline: none; transition: border .15s; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  input[type=text], input[type=search] { flex: 1; min-width: 200px; }
+  label { font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 4px; }
+
+  /* BUTTONS */
+  .btn { padding: 8px 16px; border-radius: var(--radius); border: none; cursor: pointer; font-size: 13px;
+         font-weight: 500; transition: all .15s; display: inline-flex; align-items: center; gap: 6px; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-h); }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-accent:hover { filter: brightness(1.2); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* TABLE */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: var(--bg); color: var(--text-muted); text-align: left; padding: 8px 12px;
+       border-bottom: 1px solid var(--border); font-weight: 500; white-space: nowrap; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:hover td { background: rgba(255,255,255,.02); }
+  .td-trunc { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* BADGE */
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .badge-green { background: rgba(35,134,54,.2); color: #3fb950; }
+  .badge-blue { background: rgba(31,111,235,.2); color: #58a6ff; }
+  .badge-yellow { background: rgba(210,153,34,.2); color: #d29922; }
+  .badge-red { background: rgba(218,54,51,.2); color: #f85149; }
+
+  /* LOG / TOAST */
+  .log-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
+             padding: 12px; font-family: monospace; font-size: 12px; max-height: 240px; overflow-y: auto; }
+  .log-entry { padding: 3px 0; border-bottom: 1px solid rgba(255,255,255,.03); }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: var(--surface); border: 1px solid var(--border);
+           border-radius: var(--radius); padding: 12px 18px; font-size: 13px; z-index: 999;
+           transform: translateY(80px); opacity: 0; transition: all .3s; pointer-events: none; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.ok { border-color: var(--primary); }
+  .toast.err { border-color: var(--danger); }
+
+  /* PROGRESS */
+  .progress-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  .progress-fill { height: 100%; background: var(--primary); border-radius: 3px; transition: width .4s; }
+
+  /* SEARCH */
+  .search-result { padding: 14px; border-bottom: 1px solid var(--border); }
+  .search-result:hover { background: rgba(255,255,255,.02); }
+  .search-result .score { float: right; font-size: 12px; }
+  .search-result h4 { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .search-result p { color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+
+  /* SCHEDULE CARDS */
+  .sched-grid { display: grid; gap: 12px; }
+  .sched-card { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
+                padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .sched-info { flex: 1; }
+  .sched-name { font-weight: 600; font-size: 14px; }
+  .sched-meta { color: var(--text-muted); font-size: 12px; margin-top: 3px; }
+  .cron-badge { font-family: monospace; background: var(--border); padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+
+  /* SPINNER */
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--border);
+             border-top-color: var(--primary-h); border-radius: 50%; animation: spin .6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hidden { display: none !important; }
+
+  /* ── MONITOR ──────────────────────────────────────────────────────────────── */
+  .mon-hero { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px; margin-bottom:20px; }
+  .mon-kpi { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; }
+  .mon-kpi .val { font-size:26px; font-weight:700; color:var(--primary-h); line-height:1.1; }
+  .mon-kpi .lbl { font-size:11px; color:var(--text-muted); margin-top:3px; }
+  .mon-kpi .sub { font-size:10px; color:var(--text-muted); margin-top:2px; }
+
+  .mon-global-bar { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px 20px; margin-bottom:16px; }
+  .mon-global-bar .label { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; }
+  .mon-global-bar .label span:first-child { font-weight:600; font-size:14px; }
+  .mon-global-bar .label span:last-child { font-size:22px; font-weight:700; color:var(--accent); }
+  .mon-global-track { height:12px; background:var(--border); border-radius:6px; overflow:hidden; }
+  .mon-global-fill { height:100%; background:linear-gradient(90deg,var(--accent),var(--primary-h)); border-radius:6px; transition:width .8s ease; }
+
+  .fuente-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:12px; margin-bottom:16px; }
+  .fuente-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; }
+  .fuente-card .fc-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+  .fuente-card .fc-name { font-weight:600; font-size:13px; display:flex; align-items:center; gap:6px; }
+  .fuente-card .fc-pct { font-size:18px; font-weight:700; }
+  .fuente-card .fc-track { height:8px; background:var(--border); border-radius:4px; overflow:hidden; margin:6px 0; }
+  .fuente-card .fc-fill { height:100%; border-radius:4px; transition:width .6s ease; }
+  .fuente-card .fc-meta { font-size:11px; color:var(--text-muted); display:flex; gap:12px; flex-wrap:wrap; }
+  .pct-completo  .fc-fill { background:var(--primary-h); }
+  .pct-progreso  .fc-fill { background:var(--accent); }
+  .pct-iniciado  .fc-fill { background:var(--warn); }
+  .pct-pendiente .fc-fill { background:var(--border); }
+
+  .ds-table-wrap { overflow-x:auto; max-height:400px; overflow-y:auto; }
+  .ds-table td.td-bar { min-width:120px; }
+  .bar-inline { height:6px; background:var(--border); border-radius:3px; overflow:hidden; margin-top:4px; }
+  .bar-inline-fill { height:100%; border-radius:3px; transition:width .5s; }
+
+  .queue-section { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
+  @media(max-width:768px){ .queue-section { grid-template-columns:1fr; } }
+  .queue-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; }
+  .queue-card h3 { font-size:13px; font-weight:600; margin-bottom:12px; display:flex; align-items:center; gap:6px; }
+  .queue-row { display:flex; justify-content:space-between; align-items:center; padding:5px 0; border-bottom:1px solid var(--border); font-size:12px; }
+  .queue-row:last-child { border:none; }
+  .queue-num { font-weight:700; color:var(--accent); }
+  .docling-pct { font-size:32px; font-weight:700; color:var(--warn); text-align:center; margin:8px 0 4px; }
+  .docling-sub { font-size:11px; color:var(--text-muted); text-align:center; }
+
+  .err-list { max-height:260px; overflow-y:auto; }
+  .err-item { padding:6px 10px; border-left:3px solid var(--danger); margin-bottom:4px;
+              background:rgba(218,54,51,.06); border-radius:0 4px 4px 0; font-size:11px; font-family:monospace; }
+  .err-item.lock { border-color:var(--warn); background:rgba(210,153,34,.06); }
+  .err-item .err-src { font-size:10px; color:var(--text-muted); margin-bottom:2px; }
+
+  .session-timeline { display:flex; flex-direction:column; gap:8px; }
+  .sess-row { background:var(--bg); border:1px solid var(--border); border-radius:var(--radius);
+              padding:10px 14px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; font-size:12px; }
+  .sess-badge { background:var(--primary); color:#fff; padding:2px 8px; border-radius:12px; font-size:11px; font-weight:600; }
+
+  .mon-refresh { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-muted); }
+  .mon-refresh .dot-live { width:6px; height:6px; border-radius:50%; background:#3fb950; display:inline-block; animation:pulse 1.5s infinite; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Extraccion<span>Lab</span></div>
+  <span><span class="status-dot"></span>Sistema activo</span>
+  <div class="nav-tabs">
+    <button class="tab active" onclick="mostrarPagina('dashboard')">Dashboard</button>
+    <button class="tab" onclick="mostrarPagina('monitor')" id="tab-monitor">🔴 Monitor</button>
+    <button class="tab" onclick="mostrarPagina('datasets')">Datasets</button>
+    <button class="tab" onclick="mostrarPagina('extraccion')">Extracción</button>
+    <button class="tab" onclick="mostrarPagina('scheduler')">Scheduler</button>
+    <button class="tab" onclick="mostrarPagina('ia')">Búsqueda IA</button>
+    <button class="tab" onclick="mostrarPagina('logs')">Logs</button>
+  </div>
+</nav>
+
+<!-- ════════ DASHBOARD ════════ -->
+<div id="page-dashboard" class="page active container">
+  <div class="stats-grid" id="stats-grid">
+    <div class="stat-card"><div class="val" id="s-datasets">—</div><div class="lbl">Datasets registrados</div></div>
+    <div class="stat-card"><div class="val" id="s-registros">—</div><div class="lbl">Registros detalle</div></div>
+    <div class="stat-card"><div class="val" id="s-archivos">—</div><div class="lbl">Archivos adjuntos</div></div>
+    <div class="stat-card"><div class="val" id="s-chunks">—</div><div class="lbl">Chunks vectorizados</div></div>
+    <div class="stat-card"><div class="val" id="s-fuentes">—</div><div class="lbl">Fuentes activas</div></div>
+    <div class="stat-card"><div class="val" id="s-ultima" style="font-size:13px">—</div><div class="lbl">Última extracción</div></div>
+  </div>
+
+  <div class="panel" style="margin-bottom:16px">
+    <div class="panel-title">🌐 Fuentes de datos</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px">
+      <div class="stat-card" style="border-left:3px solid var(--primary)">
+        <div style="font-weight:600;margin-bottom:4px">datos.gov.co</div>
+        <div style="font-size:12px;color:var(--text-muted)">Catálogo general Colombia</div>
+        <div style="margin-top:8px"><span class="badge badge-green">API Socrata</span></div>
+      </div>
+      <div class="stat-card" style="border-left:3px solid var(--accent)">
+        <div style="font-weight:600;margin-bottom:4px">SECOP I / II</div>
+        <div style="font-size:12px;color:var(--text-muted)">Colombia Compra Eficiente · ~8.7M registros</div>
+        <div style="margin-top:8px"><span class="badge badge-blue">API Socrata</span></div>
+      </div>
+      <div class="stat-card" style="border-left:3px solid var(--warn)">
+        <div style="font-weight:600;margin-bottom:4px">Contraloría General</div>
+        <div style="font-size:12px;color:var(--text-muted)">Hallazgos fiscales y sanciones</div>
+        <div style="margin-top:8px"><span class="badge badge-yellow">datos.gov.co</span></div>
+      </div>
+      <div class="stat-card" style="border-left:3px solid #8957e5">
+        <div style="font-weight:600;margin-bottom:4px">Registraduría RNEC</div>
+        <div style="font-size:12px;color:var(--text-muted)">Electoral y cédulas</div>
+        <div style="margin-top:8px"><span class="badge badge-blue">datos.gov.co</span></div>
+      </div>
+      <div class="stat-card" style="border-left:3px solid #e3602b">
+        <div style="font-weight:600;margin-bottom:4px">SGR — Sistema de Regalías</div>
+        <div style="font-size:12px;color:var(--text-muted)">Proyectos DNP · OVCF Contraloría · SPGR · 10 datasets</div>
+        <div style="margin-top:8px"><span class="badge badge-green">API Socrata</span></div>
+      </div>
+      <div class="stat-card" style="border-left:3px solid #58a6ff">
+        <div style="font-weight:600;margin-bottom:4px">SUIFP / MapaInversiones</div>
+        <div style="font-size:12px;color:var(--text-muted)">Inversión pública DNP · BPIN · 1.6M contratos</div>
+        <div style="margin-top:8px"><span class="badge badge-blue">API Socrata</span></div>
+      </div>
+      <div class="stat-card" style="border-left:3px solid #3fb950">
+        <div style="font-weight:600;margin-bottom:4px">CUIPO / PGN (MinHacienda)</div>
+        <div style="font-size:12px;color:var(--text-muted)">Presupuesto General de la Nación · ejecución</div>
+        <div style="margin-top:8px"><span class="badge badge-green">API Socrata</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">⚡ Acción rápida</div>
+    <div class="form-row">
+      <button class="btn btn-primary" onclick="lanzarExtraccionRapida('datos.gov.co')">
+        <span class="spinner hidden"></span> datos.gov.co
+      </button>
+      <button class="btn btn-accent" onclick="lanzarExtraccionRapida('colombiacompra.gov.co')">
+        ⚖️ SECOP II
+      </button>
+      <button class="btn" style="background:var(--warn);color:#000" onclick="lanzarExtraccionRapida('contraloria.gov.co')">
+        🏛️ Contraloría
+      </button>
+      <button class="btn" style="background:#8957e5;color:#fff" onclick="lanzarExtraccionRapida('registraduria.gov.co')">
+        🗳️ Registraduría
+      </button>
+      <button class="btn" style="background:#e3602b;color:#fff" onclick="lanzarExtraccionRapida('sgr.gov.co')">
+        💰 SGR
+      </button>
+      <button class="btn" style="background:#58a6ff;color:#000" onclick="lanzarExtraccionRapida('suifp.dnp.gov.co')">
+        📊 SUIFP
+      </button>
+      <button class="btn" style="background:#3fb950;color:#000" onclick="lanzarExtraccionRapida('minhacienda.gov.co')">
+        🏦 CUIPO/PGN
+      </button>
+      <button class="btn btn-accent" onclick="vectorizarPendientes()">🧠 Vectorizar</button>
+    </div>
+    <div id="ext-progreso" class="hidden">
+      <div class="progress-bar"><div class="progress-fill" id="ext-barra" style="width:0%"></div></div>
+      <p style="color:var(--text-muted);font-size:12px;margin-top:6px" id="ext-msg">Iniciando...</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">📊 Últimas extracciones</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Fecha</th><th>Nuevos</th><th>Duplicados</th><th>Errores</th><th>Estado</th></tr></thead>
+        <tbody id="logs-tabla"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ DATASETS ════════ -->
+<div id="page-datasets" class="page container">
+  <div class="panel">
+    <div class="panel-title">🔍 Buscar datasets</div>
+    <div class="form-row">
+      <div style="flex:1"><label>Término</label><input type="search" id="ds-termino" placeholder="licitaciones, SECOP, forense..." /></div>
+      <div><label>Entidad</label><input type="text" id="ds-entidad" placeholder="Colombia Compra..." /></div>
+      <div><label>Fuente</label>
+        <select id="ds-fuente">
+          <option value="">Todas</option>
+          <option>datos.gov.co</option>
+          <option>colombiacompra.gov.co</option>
+          <option>contraloria.gov.co</option>
+          <option>registraduria.gov.co</option>
+          <option>sgr.gov.co</option>
+          <option>suifp.dnp.gov.co</option>
+          <option>minhacienda.gov.co</option>
+        </select>
+      </div>
+      <div style="align-self:flex-end"><button class="btn btn-primary" onclick="buscarDatasets()">Buscar</button></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-title" id="ds-count">Resultados</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Título</th><th>Entidad</th><th>Tipo</th><th>Actualizado</th><th>Vistas</th><th>Enlace</th></tr></thead>
+        <tbody id="ds-tabla"></tbody>
+      </table>
+    </div>
+    <div class="form-row" style="margin-top:12px;justify-content:center">
+      <button class="btn btn-sm" onclick="cambiarPagina(-1)">← Anterior</button>
+      <span id="ds-pagina" style="padding:0 12px;color:var(--text-muted)">Página 1</span>
+      <button class="btn btn-sm" onclick="cambiarPagina(1)">Siguiente →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ EXTRACCIÓN ════════ -->
+<div id="page-extraccion" class="page container">
+  <div class="panel">
+    <div class="panel-title">🕷️ Configurar nueva extracción manual</div>
+    <div class="form-row">
+      <div style="flex:1">
+        <label>Fuente</label>
+        <select id="ex-fuente" onchange="actualizarFormExtraccion()">
+          <option value="datos.gov.co">datos.gov.co (catálogo general)</option>
+          <option value="colombiacompra.gov.co">SECOP I/II — Colombia Compra Eficiente</option>
+          <option value="contraloria.gov.co">Contraloría General de la República</option>
+          <option value="registraduria.gov.co">Registraduría Nacional del Estado Civil</option>
+          <option value="sgr.gov.co">SGR — Sistema General de Regalías</option>
+          <option value="suifp.dnp.gov.co">SUIFP / MapaInversiones — DNP</option>
+          <option value="minhacienda.gov.co">CUIPO / PGN — MinHacienda</option>
+          <option value="todas">Todas las fuentes</option>
+        </select>
+      </div>
+      <div>
+        <label>Modo extracción</label>
+        <select id="ex-incremental">
+          <option value="true">Incremental (solo nuevos)</option>
+          <option value="false">Completa (desde inicio)</option>
+        </select>
+      </div>
+      <div>
+        <label>Modo navegador</label>
+        <select id="ex-headless"><option value="true">Sin interfaz (rápido)</option><option value="false">Con interfaz (debug)</option></select>
+      </div>
+    </div>
+    <div id="ex-keywords-wrap">
+      <label>Términos de búsqueda (uno por línea — solo aplica a datos.gov.co)</label>
+      <textarea id="ex-keywords" rows="5" style="width:100%">licitaciones
+contratacion publica
+secop
+laboratorio forense
+criminalistica
+peritos</textarea>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="lanzarExtraccion()">
+        <span id="ex-spin" class="spinner hidden"></span> Iniciar extracción
+      </button>
+      <button class="btn btn-accent" onclick="buscarContratosForense()">
+        🔬 Buscar contratos forenses (SECOP II, 90 días)
+      </button>
+    </div>
+    <div id="ex-resultado" class="log-box hidden" style="margin-top:12px"></div>
+  </div>
+</div>
+
+<!-- ════════ SCHEDULER ════════ -->
+<div id="page-scheduler" class="page container">
+  <div class="panel">
+    <div class="panel-title">⏱️ Nueva programación automática</div>
+    <div class="form-row">
+      <div><label>Nombre</label><input type="text" id="sc-nombre" placeholder="diaria_secop" /></div>
+      <div>
+        <label>Expresión cron</label>
+        <input type="text" id="sc-cron" placeholder="0 6 * * *" style="width:140px" />
+      </div>
+      <div style="flex:1"><label>Fuente</label>
+        <select id="sc-fuente">
+          <option value="datos.gov.co">datos.gov.co</option>
+          <option value="colombiacompra.gov.co">SECOP I/II (Colombia Compra)</option>
+          <option value="contraloria.gov.co">Contraloría General</option>
+          <option value="registraduria.gov.co">Registraduría Nacional</option>
+          <option value="sgr.gov.co">SGR — Sistema General de Regalías</option>
+          <option value="suifp.dnp.gov.co">SUIFP / MapaInversiones — DNP</option>
+          <option value="minhacienda.gov.co">CUIPO / PGN — MinHacienda</option>
+        </select>
+      </div>
+    </div>
+    <div>
+      <label>Términos (uno por línea)</label>
+      <textarea id="sc-keywords" rows="4" style="width:100%">licitaciones
+secop
+contratacion publica</textarea>
+    </div>
+    <div style="margin-top:8px;color:var(--text-muted);font-size:12px">
+      Ejemplos: <code>0 6 * * *</code> = diario 6am · <code>0 8 * * 1</code> = lunes 8am · <code>0 2 1,15 * *</code> = 1 y 15 del mes
+    </div>
+    <div style="margin-top:12px">
+      <button class="btn btn-primary" onclick="crearProgramacion()">Crear programación</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-title">📅 Programaciones activas</div>
+    <div class="sched-grid" id="sched-lista">
+      <div style="color:var(--text-muted)">Cargando...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ BÚSQUEDA IA ════════ -->
+<div id="page-ia" class="page container">
+  <div class="panel">
+    <div class="panel-title">🧠 Búsqueda semántica — Docling + sentence-transformers</div>
+    <div class="form-row">
+      <input type="search" id="ia-query" placeholder="¿Qué licitaciones de laboratorios forenses hay en Bogotá?" style="flex:1" />
+      <div>
+        <label>Fuente</label>
+        <select id="ia-fuente">
+          <option value="">Todas</option>
+          <option value="colombiacompra.gov.co">SECOP I/II</option>
+          <option value="contraloria.gov.co">Contraloría</option>
+          <option value="registraduria.gov.co">Registraduría</option>
+          <option value="sgr.gov.co">SGR — Regalías</option>
+          <option value="suifp.dnp.gov.co">SUIFP / MapaInversiones</option>
+          <option value="minhacienda.gov.co">CUIPO / PGN</option>
+          <option value="datos.gov.co">datos.gov.co</option>
+        </select>
+      </div>
+      <div><label>Resultados</label><select id="ia-topk"><option>5</option><option selected>10</option><option>20</option><option>50</option></select></div>
+      <div style="align-self:flex-end"><button class="btn btn-accent" onclick="buscarSemantico()">Buscar</button></div>
+    </div>
+    <div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <button class="btn btn-primary" onclick="lanzarVectorizacion()">
+        <span id="vec-spin" class="spinner hidden"></span> 🔬 Vectorizar con Docling
+      </button>
+      <div>
+        <label>Registros</label>
+        <input type="number" id="vec-registros" value="500" style="width:80px" />
+      </div>
+      <div>
+        <label>Archivos</label>
+        <input type="number" id="vec-archivos" value="50" style="width:70px" />
+      </div>
+      <span style="color:var(--text-muted);font-size:12px">
+        O en Windows: <code>.\venv\Scripts\python vectorizar_ahora.py</code>
+      </span>
+    </div>
+    <div id="vec-resultado" class="log-box hidden" style="margin-top:10px"></div>
+  </div>
+  <div id="ia-resultados" class="panel hidden">
+    <div class="panel-title" id="ia-title">Resultados</div>
+    <div id="ia-motor" style="font-size:12px;color:var(--text-muted);margin-bottom:8px"></div>
+    <div id="ia-lista"></div>
+  </div>
+</div>
+
+<!-- ════════ LOGS ════════ -->
+<div id="page-logs" class="page container">
+  <div class="panel">
+    <div class="panel-title">📋 Historial de extracciones</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>Fecha</th><th>Datasets encontrados</th><th>Registros nuevos</th><th>Duplicados</th><th>Errores</th><th>Duración</th></tr></thead>
+        <tbody id="logs-full-tabla"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ════════ MONITOR ════════ -->
+<div id="page-monitor" class="page container">
+
+  <!-- cabecera con estado live -->
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <div>
+      <h2 style="font-size:18px;font-weight:700;margin-bottom:2px">📡 Monitor de Extracción</h2>
+      <div class="mon-refresh"><span class="dot-live"></span> Actualizando cada 5 s — <span id="mon-ts">—</span></div>
+    </div>
+    <button class="btn btn-primary" onclick="cargarMonitor()">↺ Refrescar</button>
+  </div>
+
+  <!-- barra progreso global -->
+  <div class="mon-global-bar">
+    <div class="label">
+      <span>📊 Progreso global de extracción</span>
+      <span id="mon-pct-global">—%</span>
+    </div>
+    <div class="mon-global-track"><div class="mon-global-fill" id="mon-fill-global" style="width:0%"></div></div>
+    <div style="display:flex;gap:24px;margin-top:8px;font-size:12px;color:var(--text-muted)">
+      <span>En BD: <strong id="mon-total-reg" style="color:var(--text)">—</strong></span>
+      <span>Total estimado: <strong id="mon-total-est" style="color:var(--text)">—</strong></span>
+      <span>Catálogo datasets: <strong id="mon-total-ds" style="color:var(--text)">—</strong></span>
+      <span>Chunks vectorizados: <strong id="mon-total-chunks" style="color:var(--text)">—</strong></span>
+    </div>
+  </div>
+
+  <!-- KPIs rápidos -->
+  <div class="mon-hero" id="mon-kpis"></div>
+
+  <!-- tarjetas por fuente -->
+  <div class="panel">
+    <div class="panel-title">🌐 Progreso por fuente</div>
+    <div class="fuente-grid" id="mon-fuentes"></div>
+  </div>
+
+  <!-- tabla detalle por dataset -->
+  <div class="panel">
+    <div class="panel-title">📂 Detalle por dataset
+      <span style="margin-left:auto;font-size:12px;font-weight:400;color:var(--text-muted)">
+        Solo fuentes con total conocido
+      </span>
+    </div>
+    <div class="ds-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Dataset</th><th>Fuente</th><th>Tier</th>
+            <th style="text-align:right">En BD</th><th style="text-align:right">Total est.</th>
+            <th style="min-width:130px">Progreso</th>
+            <th>Última extracción</th><th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="mon-ds-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- cola Docling + errores -->
+  <div class="queue-section">
+
+    <div class="queue-card">
+      <h3>🧠 Cola Docling / Vectorización</h3>
+      <div class="docling-pct" id="mon-vec-pct">—%</div>
+      <div class="docling-sub" id="mon-vec-sub">calculando…</div>
+      <div style="margin-top:14px">
+        <div class="progress-bar" style="height:10px">
+          <div class="progress-fill" id="mon-vec-fill" style="width:0%;background:var(--warn)"></div>
+        </div>
+      </div>
+      <div style="margin-top:14px;display:flex;flex-direction:column;gap:0" id="mon-vec-rows"></div>
+    </div>
+
+    <div class="queue-card">
+      <h3>⚡ Cola de extracción pendiente</h3>
+      <div id="mon-cola-pendiente" style="display:flex;flex-direction:column;gap:0"></div>
+      <div style="margin-top:14px">
+        <button class="btn btn-primary" style="width:100%" onclick="lanzarExtraccionRapida('todas')">
+          ▶ Lanzar extracción completa
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- errores recientes -->
+  <div class="panel">
+    <div class="panel-title">🚨 Errores recientes
+      <span id="mon-err-count" style="margin-left:8px" class="badge badge-red hidden">0</span>
+    </div>
+    <div class="err-list" id="mon-errores">
+      <div style="color:var(--text-muted);font-size:12px">Sin errores recientes</div>
+    </div>
+  </div>
+
+  <!-- historial de sesiones -->
+  <div class="panel">
+    <div class="panel-title">📅 Últimas sesiones de extracción</div>
+    <div class="session-timeline" id="mon-sesiones">
+      <div style="color:var(--text-muted);font-size:12px">Sin historial disponible</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '';  // mismo origen
+let dsOffset = 0, dsPagSize = 50;
+let _monitorInterval = null;
+
+// ─── Nav ─────────────────────────────────────────────────────────────────────
+function mostrarPagina(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  event.target.classList.add('active');
+  // Detener auto-refresh del monitor si cambia de página
+  if (_monitorInterval && id !== 'monitor') {
+    clearInterval(_monitorInterval);
+    _monitorInterval = null;
+  }
+  if (id === 'dashboard') cargarStats();
+  if (id === 'datasets') buscarDatasets();
+  if (id === 'scheduler') cargarScheduler();
+  if (id === 'logs') cargarLogsCompletos();
+  if (id === 'monitor') {
+    cargarMonitor();
+    if (!_monitorInterval) {
+      _monitorInterval = setInterval(cargarMonitor, 5000);
+    }
+  }
+}
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+function toast(msg, tipo = 'ok') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + tipo;
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+// ─── Stats ────────────────────────────────────────────────────────────────────
+async function cargarStats() {
+  try {
+    const s = await fetch(API + '/api/stats').then(r => r.json());
+    document.getElementById('s-datasets').textContent = s.total_datasets?.toLocaleString() ?? '—';
+    document.getElementById('s-registros').textContent = s.total_registros_detalle?.toLocaleString() ?? '—';
+    document.getElementById('s-archivos').textContent = s.total_archivos?.toLocaleString() ?? '—';
+    document.getElementById('s-chunks').textContent = s.total_chunks?.toLocaleString() ?? '—';
+    document.getElementById('s-fuentes').textContent = s.fuentes_activas ?? '—';
+    document.getElementById('s-ultima').textContent = s.ultima_extraccion
+      ? new Date(s.ultima_extraccion).toLocaleString('es-CO') : 'Nunca';
+  } catch { }
+
+  try {
+    const logs = await fetch(API + '/api/logs?limit=5').then(r => r.json());
+    const tbody = document.getElementById('logs-tabla');
+    tbody.innerHTML = logs.map(l => `<tr>
+      <td>${l.creado_en ? new Date(l.creado_en).toLocaleString('es-CO') : '—'}</td>
+      <td><span class="badge badge-green">${l.registros_nuevos}</span></td>
+      <td><span class="badge badge-yellow">${l.registros_duplicados}</span></td>
+      <td><span class="badge ${l.errores > 0 ? 'badge-red' : 'badge-green'}">${l.errores}</span></td>
+      <td><span class="badge badge-blue">${l.errores === 0 ? 'OK' : 'Parcial'}</span></td>
+    </tr>`).join('');
+  } catch { }
+}
+
+// ─── Extracción rápida ───────────────────────────────────────────────────────
+async function lanzarExtraccionRapida(fuente = 'datos.gov.co') {
+  const btn = event.target.closest('button');
+  const prog = document.getElementById('ext-progreso');
+  const barra = document.getElementById('ext-barra');
+  const msg = document.getElementById('ext-msg');
+  btn.disabled = true;
+  prog.classList.remove('hidden');
+  let w = 0;
+  const iv = setInterval(() => { w = Math.min(w + 4, 90); barra.style.width = w + '%'; }, 800);
+  try {
+    const r = await fetch(API + '/api/extraer', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ headless: true, fuente, incremental: true }),
+    }).then(r => r.json());
+    msg.textContent = `[${fuente}] Job iniciado: ${r.job_id}`;
+    toast(`Extracción ${fuente} lanzada`);
+  } catch (e) {
+    msg.textContent = 'Error: ' + e.message;
+    toast('Error al lanzar extracción', 'err');
+  }
+  clearInterval(iv);
+  barra.style.width = '100%';
+  btn.disabled = false;
+}
+
+// ─── Monitor ─────────────────────────────────────────────────────────────────
+async function cargarMonitor() {
+  const ts = document.getElementById('mon-ts');
+  if (ts) ts.textContent = new Date().toLocaleTimeString('es-CO');
+  let d;
+  try {
+    d = await fetch(API + '/api/monitor').then(r => r.json());
+  } catch (e) {
+    const kpis = document.getElementById('mon-kpis');
+    if (kpis) kpis.innerHTML = `<div class="mon-kpi" style="color:var(--err)">Error al conectar con la API: ${e.message}</div>`;
+    return;
+  }
+  if (d.error) {
+    const kpis = document.getElementById('mon-kpis');
+    if (kpis) kpis.innerHTML = `<div class="mon-kpi" style="color:var(--err)">Error backend: ${d.error}</div>`;
+    return;
+  }
+
+  // ── Globales ────────────────────────────────────────────────────────────────
+  const g = d.globales || {};
+  const fmt = n => n == null ? '—' : Number(n).toLocaleString('es-CO');
+  const pct = g.pct_global ?? 0;
+  document.getElementById('mon-pct-global').textContent = pct.toFixed(2) + '%';
+  document.getElementById('mon-fill-global').style.width = Math.min(pct, 100) + '%';
+  document.getElementById('mon-total-reg').textContent    = fmt(g.total_registros);
+  document.getElementById('mon-total-est').textContent    = fmt(g.grand_total_estimado);
+  document.getElementById('mon-total-ds').textContent     = fmt(g.total_datasets_catalogo);
+  document.getElementById('mon-total-chunks').textContent = fmt(g.total_chunks);
+
+  // ── KPIs ────────────────────────────────────────────────────────────────────
+  const kpiEl = document.getElementById('mon-kpis');
+  if (kpiEl) {
+    const fuentes = d.fuentes || {};
+    const completadas = Object.values(fuentes).filter(f => f.estado === 'completo').length;
+    const enProg    = Object.values(fuentes).filter(f => f.estado === 'en_progreso').length;
+    kpiEl.innerHTML = `
+      <div class="mon-kpi"><div class="val">${fmt(g.total_registros)}</div><div class="lbl">Registros en BD</div></div>
+      <div class="mon-kpi"><div class="val">${pct.toFixed(1)}%</div><div class="lbl">Cobertura total</div></div>
+      <div class="mon-kpi"><div class="val">${completadas}/${Object.keys(fuentes).length}</div><div class="lbl">Fuentes completas</div></div>
+      <div class="mon-kpi"><div class="val">${enProg}</div><div class="lbl">Fuentes en progreso</div></div>
+      <div class="mon-kpi"><div class="val">${fmt(g.total_chunks)}</div><div class="lbl">Chunks vectorizados</div></div>
+    `;
+  }
+
+  // ── Tarjetas por fuente ─────────────────────────────────────────────────────
+  const fuentesEl = document.getElementById('mon-fuentes');
+  if (fuentesEl) {
+    fuentesEl.innerHTML = Object.entries(d.fuentes || {}).map(([id, f]) => {
+      const p = f.pct ?? 0;
+      const color = p >= 100 ? 'var(--ok)' : p >= 50 ? 'var(--warn)' : p > 0 ? '#3b82f6' : 'var(--err)';
+      const estadoBadge = {completo:'badge-green', en_progreso:'badge-yellow', iniciado:'badge-blue', pendiente:'badge-red', desconocido:'badge-yellow'}[f.estado] || 'badge-yellow';
+      const ultimaStr = f.ultima ? new Date(f.ultima).toLocaleString('es-CO') : 'nunca';
+      return `
+      <div class="fuente-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-weight:600">${f.icon || '📦'} ${f.nombre || id}</span>
+          <span class="badge ${estadoBadge}">${f.estado?.replace('_',' ') || '?'}</span>
+        </div>
+        <div class="bar-inline">
+          <div style="height:6px;border-radius:3px;background:var(--border);flex:1;overflow:hidden">
+            <div style="height:100%;width:${Math.min(p,100)}%;background:${color};border-radius:3px;transition:width .5s"></div>
+          </div>
+          <span style="font-weight:700;color:${color};min-width:44px;text-align:right">${p.toFixed(1)}%</span>
+        </div>
+        <div style="margin-top:6px;font-size:11px;color:var(--text-muted)">
+          ${fmt(f.en_db)} / ${fmt(f.total)} registros · última: ${ultimaStr}
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // ── Tabla datasets ──────────────────────────────────────────────────────────
+  const tbody = document.getElementById('mon-ds-tbody');
+  if (tbody) {
+    const ds = Object.entries(d.datasets || {})
+      .filter(([,v]) => v.total != null)
+      .sort((a, b) => (b[1].tier || 0) - (a[1].tier || 0) || (b[1].en_db || 0) - (a[1].en_db || 0));
+    tbody.innerHTML = ds.map(([id, v]) => {
+      const p = v.pct ?? 0;
+      const color = p >= 100 ? 'var(--ok)' : p >= 50 ? 'var(--warn)' : p > 0 ? '#3b82f6' : 'var(--err)';
+      const ultimaStr = v.ultima ? new Date(v.ultima).toLocaleString('es-CO') : '—';
+      const estadoBadge = {completo:'badge-green', en_progreso:'badge-yellow', iniciado:'badge-blue', pendiente:'badge-red'}[v.estado] || 'badge-yellow';
+      return `<tr>
+        <td style="font-size:12px"><strong>${v.nombre || id}</strong><br><span style="color:var(--text-muted);font-size:10px">${id}</span></td>
+        <td style="font-size:11px;color:var(--text-muted)">${v.fuente || '—'}</td>
+        <td style="text-align:center"><span class="badge badge-blue">T${v.tier || '?'}</span></td>
+        <td style="text-align:right;font-variant-numeric:tabular-nums">${fmt(v.en_db)}</td>
+        <td style="text-align:right;font-variant-numeric:tabular-nums;color:var(--text-muted)">${fmt(v.total)}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px">
+            <div style="flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden">
+              <div style="height:100%;width:${Math.min(p,100)}%;background:${color};border-radius:3px"></div>
+            </div>
+            <span style="font-size:11px;font-weight:600;color:${color};min-width:38px">${p.toFixed(1)}%</span>
+          </div>
+        </td>
+        <td style="font-size:11px;color:var(--text-muted)">${ultimaStr}</td>
+        <td><span class="badge ${estadoBadge}">${v.estado?.replace('_',' ') || '?'}</span></td>
+      </tr>`;
+    }).join('');
+    if (!ds.length) tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text-muted)">Sin datos aún</td></tr>';
+  }
+
+  // ── Cola Docling ─────────────────────────────────────────────────────────────
+  const cDoc = d.cola_docling || {};
+  const vecPct = cDoc.pct_completado ?? 0;
+  document.getElementById('mon-vec-pct').textContent = vecPct.toFixed(3) + '%';
+  document.getElementById('mon-vec-fill').style.width = Math.min(vecPct, 100) + '%';
+  document.getElementById('mon-vec-sub').textContent =
+    `${fmt(cDoc.chunks_generados)} chunks · ${fmt(cDoc.pendiente_registros)} registros pendientes · ~${fmt(cDoc.tiempo_estimado_min)} min restantes`;
+  const vecRows = document.getElementById('mon-vec-rows');
+  if (vecRows && cDoc.chunks_por_tipo) {
+    vecRows.innerHTML = Object.entries(cDoc.chunks_por_tipo).map(([tipo, cnt]) =>
+      `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border);font-size:12px">
+        <span style="color:var(--text-muted)">${tipo}</span>
+        <span style="font-weight:600">${fmt(cnt)} chunks</span>
+      </div>`
+    ).join('') || '<div style="font-size:12px;color:var(--text-muted)">Sin chunks generados aún</div>';
+  }
+
+  // ── Cola extracción pendiente ────────────────────────────────────────────────
+  const colaEl = document.getElementById('mon-cola-pendiente');
+  if (colaEl) {
+    const fuentesPend = Object.entries(d.fuentes || {})
+      .filter(([,f]) => f.estado !== 'completo')
+      .sort((a, b) => (a[1].pct ?? 0) - (b[1].pct ?? 0));
+    if (fuentesPend.length) {
+      colaEl.innerHTML = fuentesPend.map(([id, f]) => {
+        const p = f.pct ?? 0;
+        const faltanReg = Math.max(0, (f.total || 0) - (f.en_db || 0));
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px">
+          <div>
+            <span>${f.icon || '📦'} ${f.nombre || id}</span>
+            <span style="margin-left:8px;color:var(--text-muted)">faltan ${fmt(faltanReg)}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-weight:600;color:${p > 0 ? 'var(--warn)' : 'var(--err)'}">${p.toFixed(1)}%</span>
+            <button class="btn btn-sm" onclick="lanzarExtraccionRapida('${id}')" title="Lanzar extracción de ${f.nombre}">▶</button>
+          </div>
+        </div>`;
+      }).join('');
+    } else {
+      colaEl.innerHTML = '<div style="color:var(--ok);font-size:12px;padding:8px 0">✓ Todas las fuentes al 100%</div>';
+    }
+  }
+
+  // ── Errores recientes ────────────────────────────────────────────────────────
+  const errList = document.getElementById('mon-errores');
+  const errCount = document.getElementById('mon-err-count');
+  const errs = d.errores_recientes || [];
+  if (errCount) {
+    errCount.textContent = errs.length;
+    errCount.classList.toggle('hidden', errs.length === 0);
+  }
+  if (errList) {
+    errList.innerHTML = errs.length
+      ? errs.slice(-20).reverse().map(e => `
+        <div class="err-item ${e.tipo === 'lock' ? 'lock' : ''}">
+          <div style="font-size:10px;color:var(--text-muted);margin-bottom:2px">${e.log || ''}</div>
+          <div style="font-size:12px;word-break:break-all">${e.mensaje || ''}</div>
+        </div>`).join('')
+      : '<div style="color:var(--ok);font-size:12px">✓ Sin errores recientes en los logs</div>';
+  }
+
+  // ── Sesiones históricas ──────────────────────────────────────────────────────
+  const sesEl = document.getElementById('mon-sesiones');
+  const sesiones = d.sesiones_historicas || [];
+  if (sesEl) {
+    sesEl.innerHTML = sesiones.length
+      ? [...sesiones].reverse().map(s => {
+          const inicio = s.inicio ? new Date(s.inicio).toLocaleString('es-CO') : '—';
+          const fin    = s.fin    ? new Date(s.fin).toLocaleString('es-CO')    : 'en curso';
+          const total  = fmt(s.total_nuevos ?? 0);
+          return `<div class="sess-row">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div>
+                <span style="font-weight:600;font-size:13px">${inicio}</span>
+                <span style="color:var(--text-muted);font-size:12px;margin-left:8px">→ ${fin}</span>
+              </div>
+              <span class="badge badge-green">+${total} nuevos</span>
+            </div>
+            <div style="margin-top:4px;font-size:11px;color:var(--text-muted)">
+              Fase: ${s.fase || '—'} · ${s.descripcion || ''}
+            </div>
+          </div>`;
+        }).join('')
+      : '<div style="color:var(--text-muted);font-size:12px">Sin historial de sesiones disponible. Ejecuta extraccion_completa.py para registrar sesiones.</div>';
+  }
+}
+
+async function vectorizarPendientes() {
+  // Botón rápido del Dashboard — usa valores por defecto
+  try {
+    const r = await fetch(API + '/api/vectorizar', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({limite_registros: 500, limite_archivos: 50}),
+    }).then(r => r.json());
+    if (r.estado === 'no_disponible') {
+      toast('Docling no disponible en Docker — usa vectorizar_ahora.py en Windows', 'err');
+    } else {
+      toast(`Vectorización Docling iniciada (motor: ${r.motor})`);
+    }
+  } catch { toast('Error iniciando vectorización', 'err'); }
+}
+
+async function lanzarVectorizacion() {
+  const btn = event.target.closest('button');
+  const spin = document.getElementById('vec-spin');
+  const res  = document.getElementById('vec-resultado');
+  const registros = parseInt(document.getElementById('vec-registros').value) || 500;
+  const archivos  = parseInt(document.getElementById('vec-archivos').value) || 50;
+  btn.disabled = true;
+  spin.classList.remove('hidden');
+  res.classList.add('hidden');
+  try {
+    const r = await fetch(API + '/api/vectorizar', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({limite_registros: registros, limite_archivos: archivos}),
+    }).then(r => r.json());
+    res.classList.remove('hidden');
+    if (r.estado === 'no_disponible') {
+      res.textContent = r.instruccion || r.mensaje;
+      toast('Docling no disponible en Docker', 'err');
+    } else {
+      res.textContent = `Motor: ${r.motor}\nEstado: ${r.estado}\nRegistros encolados: ${r.limite_registros}\nArchivos encolados: ${r.limite_archivos}\n\nProcesando en background...`;
+      toast(`Vectorización Docling iniciada`);
+    }
+  } catch (e) {
+    res.classList.remove('hidden');
+    res.textContent = 'Error: ' + e.message;
+    toast('Error', 'err');
+  }
+  btn.disabled = false;
+  spin.classList.add('hidden');
+}
+
+// ─── Datasets ────────────────────────────────────────────────────────────────
+async function buscarDatasets(reset = true) {
+  if (reset) dsOffset = 0;
+  const termino = document.getElementById('ds-termino').value;
+  const entidad = document.getElementById('ds-entidad').value;
+  const fuente  = document.getElementById('ds-fuente').value;
+  const params  = new URLSearchParams({ limit: dsPagSize, offset: dsOffset });
+  if (termino) params.append('termino', termino);
+  if (entidad) params.append('entidad', entidad);
+  if (fuente)  params.append('fuente', fuente);
+  try {
+    const data = await fetch(API + '/api/datasets?' + params).then(r => r.json());
+    const rows = data.resultados || [];
+    document.getElementById('ds-count').textContent = `Resultados (${rows.length} mostrados, offset ${dsOffset})`;
+    document.getElementById('ds-pagina').textContent = `Página ${Math.floor(dsOffset / dsPagSize) + 1}`;
+    const tbody = document.getElementById('ds-tabla');
+    tbody.innerHTML = rows.map(d => `<tr>
+      <td class="td-trunc" title="${d.titulo}">${d.titulo}</td>
+      <td class="td-trunc" title="${d.entidad || ''}">${d.entidad || '—'}</td>
+      <td><span class="badge badge-blue">${d.tipo || 'dataset'}</span></td>
+      <td>${d.fecha_actualizacion ? d.fecha_actualizacion.slice(0,10) : '—'}</td>
+      <td>${(d.vistas_total || 0).toLocaleString()}</td>
+      <td>${d.url_dataset ? `<a href="${d.url_dataset}" target="_blank" style="color:var(--accent)">Abrir</a>` : '—'}</td>
+    </tr>`).join('');
+  } catch (e) { toast('Error cargando datasets', 'err'); }
+}
+
+function cambiarPagina(dir) {
+  dsOffset = Math.max(0, dsOffset + dir * dsPagSize);
+  buscarDatasets(false);
+}
+
+// ─── Extracción manual ────────────────────────────────────────────────────────
+function actualizarFormExtraccion() {
+  const fuente = document.getElementById('ex-fuente').value;
+  const wrap = document.getElementById('ex-keywords-wrap');
+  wrap.style.display = fuente === 'datos.gov.co' || fuente === 'todas' ? '' : 'none';
+}
+
+async function lanzarExtraccion() {
+  const btn = event.target.closest('button');
+  const spin = document.getElementById('ex-spin');
+  const res  = document.getElementById('ex-resultado');
+  const fuente = document.getElementById('ex-fuente').value;
+  const incremental = document.getElementById('ex-incremental').value === 'true';
+  const kw = document.getElementById('ex-keywords').value
+    .split('\n').map(s => s.trim()).filter(Boolean);
+  const headless = document.getElementById('ex-headless').value === 'true';
+  btn.disabled = true;
+  spin.classList.remove('hidden');
+  res.classList.add('hidden');
+  try {
+    const r = await fetch(API + '/api/extraer', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ keywords: kw, headless, fuente, incremental }),
+    }).then(r => r.json());
+    res.classList.remove('hidden');
+    res.textContent = JSON.stringify(r, null, 2);
+    toast('Extracción iniciada: ' + r.job_id);
+  } catch (e) {
+    res.classList.remove('hidden');
+    res.textContent = 'Error: ' + e.message;
+    toast('Error', 'err');
+  }
+  btn.disabled = false;
+  spin.classList.add('hidden');
+}
+
+async function buscarContratosForense() {
+  const res = document.getElementById('ex-resultado');
+  res.classList.remove('hidden');
+  res.textContent = 'Buscando contratos forenses en SECOP II (últimos 90 días)...';
+  try {
+    const r = await fetch(API + '/api/secop/buscar-forense?dias=90', {method:'POST'}).then(r => r.json());
+    res.textContent = `Encontrados: ${r.total} contratos forenses\n\n` +
+      (r.resultados || []).slice(0, 10).map(c =>
+        `• ${c.nombre_del_procedimiento || c.objeto_del_contrato || 'Sin nombre'}\n  Entidad: ${c.entidad || c.nombre_entidad || '—'}\n  Valor: ${c.precio_base || c.valor_del_contrato || '—'}\n`
+      ).join('\n');
+    toast(`${r.total} contratos forenses encontrados`);
+  } catch (e) {
+    res.textContent = 'Error: ' + e.message;
+    toast('Error buscando contratos', 'err');
+  }
+}
+
+// ─── Scheduler ────────────────────────────────────────────────────────────────
+async function cargarScheduler() {
+  try {
+    const jobs = await fetch(API + '/api/programaciones').then(r => r.json());
+    const lista = document.getElementById('sched-lista');
+    if (!jobs.length) { lista.innerHTML = '<div style="color:var(--text-muted)">Sin programaciones activas</div>'; return; }
+    lista.innerHTML = jobs.map(j => `<div class="sched-card">
+      <div class="sched-info">
+        <div class="sched-name">${j.nombre}</div>
+        <div class="sched-meta">
+          Próxima ejecución: ${j.proxima_ejecucion ? new Date(j.proxima_ejecucion).toLocaleString('es-CO') : '—'}
+        </div>
+      </div>
+      <span class="badge badge-green">Activa</span>
+      <button class="btn btn-danger btn-sm" onclick="eliminarProgramacion('${j.nombre}')">Eliminar</button>
+    </div>`).join('');
+  } catch { }
+}
+
+async function crearProgramacion() {
+  const nombre = document.getElementById('sc-nombre').value.trim();
+  const cron   = document.getElementById('sc-cron').value.trim();
+  const fuente = document.getElementById('sc-fuente').value;
+  const kw     = document.getElementById('sc-keywords').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  if (!nombre || !cron) { toast('Nombre y cron son requeridos', 'err'); return; }
+  try {
+    await fetch(API + '/api/programaciones', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({nombre, cron_expresion: cron, fuente, keywords: kw}),
+    });
+    toast(`Programación '${nombre}' creada`);
+    cargarScheduler();
+  } catch { toast('Error creando programación', 'err'); }
+}
+
+async function eliminarProgramacion(nombre) {
+  if (!confirm(`¿Eliminar programación '${nombre}'?`)) return;
+  await fetch(API + '/api/programaciones/' + nombre, {method:'DELETE'});
+  toast(`'${nombre}' eliminada`);
+  cargarScheduler();
+}
+
+// ─── Búsqueda IA ─────────────────────────────────────────────────────────────
+async function buscarSemantico() {
+  const q      = document.getElementById('ia-query').value.trim();
+  const topk   = document.getElementById('ia-topk').value;
+  const fuente = document.getElementById('ia-fuente').value;
+  if (!q) { toast('Escribe una consulta', 'err'); return; }
+  const params = new URLSearchParams({q, top_k: topk});
+  if (fuente) params.append('fuente', fuente);
+  try {
+    const data = await fetch(`${API}/api/buscar-semantico?${params}`).then(r => r.json());
+    const resultados = data.resultados || [];
+
+    if (data.mensaje && resultados.length === 0) {
+      document.getElementById('ia-motor').textContent = '⚠️ ' + data.mensaje;
+      document.getElementById('ia-resultados').classList.remove('hidden');
+      document.getElementById('ia-lista').innerHTML = '';
+      document.getElementById('ia-title').textContent = 'Sin resultados';
+      return;
+    }
+
+    document.getElementById('ia-motor').textContent =
+      `Motor: ${data.motor || 'desconocido'} · ${resultados.length} resultados`;
+    document.getElementById('ia-title').textContent = `Resultados para: "${q}"`;
+    document.getElementById('ia-lista').innerHTML = resultados.map(r => {
+      const meta = r.metadatos || {};
+      const titulo = meta.titulo || meta.nombre_del_procedimiento || meta.objeto_del_contrato
+        || (r.origen_tipo + ' #' + r.origen_id);
+      const subtitulo = [meta.entidad || meta.nombre_entidad, meta.fuente, meta.dataset_id]
+        .filter(Boolean).join(' · ');
+      const scoreClass = r.score > 0.75 ? 'badge-green' : r.score > 0.5 ? 'badge-yellow' : 'badge-red';
+      const urlProceso = meta.urlproceso || meta.url || '';
+      return `
+      <div class="search-result">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+          <h4 style="flex:1">${titulo}</h4>
+          <span class="score badge ${scoreClass}" style="white-space:nowrap">${(r.score*100).toFixed(1)}%</span>
+        </div>
+        <p style="margin-top:4px">${(r.contenido || '').slice(0, 280)}${(r.contenido||'').length > 280 ? '…' : ''}</p>
+        <div style="margin-top:6px;font-size:11px;color:var(--text-muted);display:flex;gap:12px;flex-wrap:wrap">
+          ${subtitulo ? `<span>📍 ${subtitulo}</span>` : ''}
+          ${meta.origen_tipo ? `<span>Tipo: ${r.origen_tipo}</span>` : ''}
+          ${urlProceso ? `<a href="${urlProceso}" target="_blank" style="color:var(--accent)">🔗 Ver proceso</a>` : ''}
+        </div>
+      </div>`;
+    }).join('');
+    document.getElementById('ia-resultados').classList.remove('hidden');
+  } catch (e) { toast('Error en búsqueda semántica: ' + e.message, 'err'); }
+}
+
+// ─── Logs ────────────────────────────────────────────────────────────────────
+async function cargarLogsCompletos() {
+  const logs = await fetch(API + '/api/logs?limit=50').then(r => r.json()).catch(() => []);
+  const tbody = document.getElementById('logs-full-tabla');
+  tbody.innerHTML = logs.map(l => {
+    const dur = l.inicio && l.fin
+      ? Math.round((new Date(l.fin) - new Date(l.inicio)) / 1000) + 's' : '—';
+    return `<tr>
+      <td>${l.creado_en ? new Date(l.creado_en).toLocaleString('es-CO') : '—'}</td>
+      <td>${l.datasets_encontrados}</td>
+      <td><span class="badge badge-green">${l.registros_nuevos}</span></td>
+      <td><span class="badge badge-yellow">${l.registros_duplicados}</span></td>
+      <td><span class="badge ${l.errores>0?'badge-red':'badge-green'}">${l.errores}</span></td>
+      <td>${dur}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+cargarStats();
+setInterval(cargarStats, 30000);  // refresco automático cada 30s
+</script>
+</body>
+</html>
